@@ -1,29 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { userService } from '../model/services/userService';
-import { qrSessionService } from '../model/services/qrSessionService';
 import { formatCpf, formatPhone, isValidCpf, isValidName, isValidPhone, maskCpf, maskPhone, onlyDigits,} from '../model/entities/user';
 
 export const TOTAL_STEPS = 4;
 
-export function useRegistrationViewModel(qrToken) {
-  const [session, setSession] = useState({ status: 'loading' }); // loading | valid | invalid
+const CPF_TAKEN = 'Este CPF já possui cadastro no KL Club.';
+const PHONE_TAKEN = 'Este telefone já possui cadastro no KL Club.';
+
+export function useRegistrationViewModel() {
   const [step, setStep] = useState(1);
-  const [user, setUser] = useState(null); // registro retornado pela API
   const [cpf, setCpf] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  /* Valida o QR Code ao abrir a página */
-  useEffect(() => {
-    let alive = true;
-    qrSessionService
-      .validate(qrToken)
-      .then((s) => alive && setSession({ status: s ? 'valid' : 'invalid', data: s }))
-      .catch(() => alive && setSession({ status: 'invalid' }));
-    return () => { alive = false; };
-  }, [qrToken]);
 
   const run = useCallback(async (fn) => {
     setLoading(true);
@@ -36,42 +26,43 @@ export function useRegistrationViewModel(qrToken) {
   const onNameChange = (v) => { setError(''); setName(v); };
   const onPhoneChange = (v) => { setError(''); setPhone(formatPhone(v)); };
 
-  /* Etapa 1 → cria (ou retoma) rascunho */
+  /* Etapa 1 → confere se o CPF está livre. Nada é gravado ainda. */
   const submitCpf = () => run(async () => {
     if (!isValidCpf(cpf)) throw new Error('CPF inválido. Confira os números digitados.');
-    const digits = onlyDigits(cpf);
-    const existing = await userService.findByCpf(digits);
-    if (existing?.status === 'active') throw new Error('Este CPF já possui cadastro no KL Club.');
-    const draft = existing ?? (await userService.createDraft({ cpf: digits, qrToken }));
-    setUser(draft);
-    if (draft.name) setName(draft.name);
+    if (await userService.isCpfTaken(onlyDigits(cpf))) throw new Error(CPF_TAKEN);
     setStep(2);
   });
 
-  /* Etapa 2 → salva nome */
+  /* Etapa 2 → só valida o nome, que fica guardado aqui até o envio */
   const submitName = () => run(async () => {
     if (!isValidName(name)) throw new Error('Informe nome e sobrenome como constam no documento.');
-    setUser(await userService.update(user.id, { ...user, name: name.trim() }));
     setStep(3);
   });
 
-  /* Etapa 3 → salva telefone e ativa o cadastro */
+  /* Etapa 3 → confere o telefone e grava o cadastro */
   const submitPhone = () => run(async () => {
     if (!isValidPhone(phone)) throw new Error('Celular inválido. Use DDD + 9 dígitos.');
-    setUser(await userService.update(user.id, {
-      ...user, phone: onlyDigits(phone), status: 'active', activatedAt: new Date().toISOString(),
-    }));
+    const digits = onlyDigits(phone);
+    if (await userService.isPhoneTaken(digits)) throw new Error(PHONE_TAKEN);
+    try {
+      await userService.register({ cpf: onlyDigits(cpf), name: name.trim(), phone: digits });
+    } catch (e) {
+      // Alguém cadastrou o mesmo CPF ou telefone depois da conferência
+      if (e.codigo === 'USUARIO_TELEFONE_EXISTENTE') throw new Error(PHONE_TAKEN);
+      if (e.codigo === 'USUARIO_CPF_EXISTENTE') {
+        setStep(1);
+        throw new Error(CPF_TAKEN);
+      }
+      throw e;
+    }
     setStep(4);
   });
 
-  /* "Alterar" CPF → descarta o rascunho e volta ao início */
-  const changeCpf = () => run(async () => {
-    if (user?.id) await userService.remove(user.id);
-    setUser(null); setName(''); setPhone('');
-    setStep(1);
-  });
-
   const goTo = (s) => { setError(''); setStep(s); };
+
+  /* "Alterar" CPF → descarta o que foi digitado e volta ao início */
+  const changeCpf = () => { setName(''); setPhone(''); goTo(1); };
+
   const back = () => (step === 2 ? changeCpf() : step > 1 && step < 4 && goTo(step - 1));
 
   const summary = useMemo(() => ({
@@ -79,7 +70,7 @@ export function useRegistrationViewModel(qrToken) {
   }), [cpf, name, phone]);
 
   return {
-    session, step, loading, error,
+    step, loading, error,
     values: { cpf, name, phone },
     summary,
     canSubmit: {

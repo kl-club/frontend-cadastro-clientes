@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import RegistrationPage from './view/pages/RegistrationPage/RegistrationPage';
 
-// O QR Code aponta para: https://seu-dominio/cadastro?token=<token>
+// O QR Code aponta para: https://seu-dominio/cadastro
 export default function App() {
   return (
     <BrowserRouter>

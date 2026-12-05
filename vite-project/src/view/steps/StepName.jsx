@@ -28,6 +28,7 @@ export default function StepName({ vm }) {
             icon="id"
             autoComplete="name"
             autoCapitalize="words"
+            maxLength={100}
             placeholder="Nome e sobrenome"
             value={values.name}
             onChange={(e) => actions.onNameChange(e.target.value)}
