@@ -6,8 +6,10 @@ import Field from '../components/Field/Field';
 import Stepper from '../components/Stepper/Stepper';
 import SummaryRow from '../components/SummaryRow/SummaryRow';
 import styles from './Steps.module.css';
+import { useFocoNoTitulo } from '../acessibilidade/useFocoNoTitulo';
 
 export default function StepPhone({ vm }) {
+  const titulo = useFocoNoTitulo();
   const { values, summary, loading, error, canSubmit, actions } = vm;
   return (
     <>
@@ -17,7 +19,7 @@ export default function StepPhone({ vm }) {
 
       <Card>
         <form className={styles.form} onSubmit={(e) => { e.preventDefault(); actions.submitPhone(); }} noValidate>
-          <h2 className={styles.title}>Digite seu telefone</h2>
+          <h2 ref={titulo} tabIndex={-1} className={styles.title}>Digite seu telefone</h2>
           <div className={styles.rows}>
             <SummaryRow icon="check" label="CPF" value={summary.cpf} onChange={actions.changeCpf} bare />
             <SummaryRow icon="check" label="Nome" value={summary.name} onChange={() => actions.goTo(2)} bare />

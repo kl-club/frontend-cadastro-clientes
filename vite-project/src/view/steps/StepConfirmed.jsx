@@ -6,8 +6,10 @@ import Icon from '../components/Icon/Icon';
 import Stepper from '../components/Stepper/Stepper';
 import SummaryRow from '../components/SummaryRow/SummaryRow';
 import styles from './Steps.module.css';
+import { useFocoNoTitulo } from '../acessibilidade/useFocoNoTitulo';
 
 export default function StepConfirmed({ vm, onExit }) {
+  const titulo = useFocoNoTitulo();
   const { summary } = vm;
   return (
     <>
@@ -20,7 +22,7 @@ export default function StepConfirmed({ vm, onExit }) {
       <Card>
         <div className={styles.done}>
           <span className={styles.bigCheck}><Icon name="check" size={32} strokeWidth={3} /></span>
-          <h2 className={styles.title}>Cadastro Confirmado!</h2>
+          <h2 ref={titulo} tabIndex={-1} className={styles.title}>Cadastro Confirmado!</h2>
           <p className={styles.sub}>Seus dados foram validados com sucesso no KL Club.</p>
         </div>
         <div className={styles.verified}>
