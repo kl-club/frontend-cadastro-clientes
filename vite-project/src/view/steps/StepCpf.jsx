@@ -6,8 +6,10 @@ import Field from '../components/Field/Field';
 import Icon from '../components/Icon/Icon';
 import Stepper from '../components/Stepper/Stepper';
 import styles from './Steps.module.css';
+import { useFocoNoTitulo } from '../acessibilidade/useFocoNoTitulo';
 
 export default function StepCpf({ vm, onExit }) {
+  const titulo = useFocoNoTitulo();
   const { values, loading, error, canSubmit, actions } = vm;
   return (
     <>
@@ -27,7 +29,7 @@ export default function StepCpf({ vm, onExit }) {
           <div className={styles.titleRow}>
             <span className={styles.titleIcon}><Icon name="id" size={20} /></span>
             <div>
-              <h2 className={styles.title}>Digite seu CPF</h2>
+              <h2 ref={titulo} tabIndex={-1} className={styles.title}>Digite seu CPF</h2>
               <p className={styles.sub}>Vamos começar seu cadastro no KL Club.</p>
             </div>
           </div>

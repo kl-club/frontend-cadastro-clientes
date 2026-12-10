@@ -18,4 +18,6 @@ body { margin: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'S
 button { font: inherit; border: 0; background: none; padding: 0; cursor: pointer; color: inherit; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; }
+/* Títulos que recebem o foco ao abrir a etapa (useFocoNoTitulo): não são controles, não ganham contorno. */
+[tabindex='-1']:focus { outline: none; }
 input { font-size: 16px; } /* evita zoom automático no iOS */
